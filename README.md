@@ -17,7 +17,14 @@ Feito por [@igor3dprint](https://www.instagram.com/igor3dprint/) · [Curso de mo
 4. **No Fusion:** Utilities > Add-Ins (Shift+S) > aba Add-Ins > **IgorSurface** e **IgorPattern** > Run (marque *Run on Startup*).
    **No SolidCraft:** abra o programa e os botões já aparecem na faixa.
 
-Para atualizar, rode o instalador novo com o programa fechado.
+### Atualizações
+
+A partir da versão 1.3.1, os plugins avisam sozinhos quando sai versão nova:
+
+- **Fusion:** ao abrir, aparece a pergunta *Atualizar agora?*. Aceite e reabra o Fusion.
+- **SolidCraft:** em *Preferences > Plugins*, aparece o botão **Update** no cartão de cada plugin.
+
+A checagem é feita uma vez por dia, só consulta as Releases deste repositório e não envia nada seu. Quem tem a 1.3.0 ou anterior precisa rodar o instalador novo uma última vez, com o programa fechado.
 
 <details>
 <summary>Instalação manual (Mac ou sem o .exe)</summary>
