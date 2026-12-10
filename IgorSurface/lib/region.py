@@ -31,10 +31,13 @@ class Mesh:
         self.cell = max(sum(el)/len(el), 1e-6) if el else 1.0
         self.grid = {}
         self.big = []  # triangles covering too many cells: always candidates
+        self.bounds = []
         for i, (a, b, c) in enumerate(self.t):
             pa, pb, pc = self.v[a], self.v[b], self.v[c]
-            lo = self._key((min(pa[0], pb[0], pc[0]), min(pa[1], pb[1], pc[1]), min(pa[2], pb[2], pc[2])))
-            hi = self._key((max(pa[0], pb[0], pc[0]), max(pa[1], pb[1], pc[1]), max(pa[2], pb[2], pc[2])))
+            lower = (min(pa[0], pb[0], pc[0]), min(pa[1], pb[1], pc[1]), min(pa[2], pb[2], pc[2]))
+            upper = (max(pa[0], pb[0], pc[0]), max(pa[1], pb[1], pc[1]), max(pa[2], pb[2], pc[2]))
+            self.bounds.append(lower + upper)
+            lo, hi = self._key(lower), self._key(upper)
             if (hi[0]-lo[0]+1)*(hi[1]-lo[1]+1)*(hi[2]-lo[2]+1) > 4096:
                 self.big.append(i)
                 continue
@@ -62,12 +65,68 @@ class Mesh:
         best = None
         if not self.t:
             raise ValueError('malha sem triângulos')
-        for t in self._near(p):
+        candidates = self._near(p)
+        # ponytail: build the hierarchy only for broad queries; dense scan neighborhoods stay on the grid.
+        if len(candidates) > 128 and len(candidates) > len(self.t)//2:
+            return self._broad_closest(p, candidates)
+        for t in candidates:
+            # A box distance is a lower bound: preserve candidate order and equal-distance ties.
+            if best is not None:
+                lx, ly, lz, hx, hy, hz = self.bounds[t]
+                x, y, z = p
+                dx = lx-x if x < lx else x-hx if x > hx else 0.0
+                dy = ly-y if y < ly else y-hy if y > hy else 0.0
+                dz = lz-z if z < lz else z-hz if z > hz else 0.0
+                if dx*dx + dy*dy + dz*dz > best[0] + 1e-14:
+                    continue
             q = closest_on_tri(p, *(self.v[i] for i in self.t[t]))
             d = (q[0]-p[0])**2 + (q[1]-p[1])**2 + (q[2]-p[2])**2
             if best is None or d < best[0]:
                 best = (d, q, t)
         return best[1], best[2]
+
+    def _broad_closest(self, p, candidates):
+        """Box hierarchy for coarse CAD tessellations; keep the grid's candidates and original tie order."""
+        def box_distance(box):
+            lx, ly, lz, hx, hy, hz = box
+            x, y, z = p
+            dx = lx-x if x < lx else x-hx if x > hx else 0.0
+            dy = ly-y if y < ly else y-hy if y > hy else 0.0
+            dz = lz-z if z < lz else z-hz if z > hz else 0.0
+            return dx*dx + dy*dy + dz*dz
+        def tree(ids):
+            box = tuple(min(self.bounds[i][k] for i in ids) for k in range(3)) + tuple(
+                max(self.bounds[i][k] for i in ids) for k in range(3, 6))
+            if len(ids) <= 8:
+                return box, ids, None
+            axis = max(range(3), key=lambda k: box[k+3]-box[k])
+            ids.sort(key=lambda i: self.bounds[i][axis]+self.bounds[i][axis+3])
+            mid = len(ids)//2
+            return box, tree(ids[:mid]), tree(ids[mid:])
+        if not hasattr(self, '_closest_tree'):
+            self._closest_tree = tree(list(range(len(self.t))))
+        order = {t: k for k, t in enumerate(candidates)}
+        pending = [(0.0, self._closest_tree)]
+        best = None
+        while pending:
+            lower, node = pending.pop()
+            if best is not None and lower > best[0] + 1e-14:
+                continue
+            box, left, right = node
+            if right is None:
+                for t in left:
+                    if t not in order:
+                        continue
+                    a, b, c = self.t[t]
+                    q = closest_on_tri(p, self.v[a], self.v[b], self.v[c])
+                    d = (q[0]-p[0])**2 + (q[1]-p[1])**2 + (q[2]-p[2])**2
+                    if best is None or (d, order[t]) < (best[0], best[1]):
+                        best = (d, order[t], q, t)
+            else:
+                children = [(box_distance(child[0]), child) for child in (left, right)]
+                children.sort(key=lambda item: item[0], reverse=True)
+                pending.extend(children)
+        return best[2], best[3]
 
     def sharp(self, angle=math.radians(30)):
         """(segments, corner vertices) of the part's crisp edges: dihedral above angle or open border."""

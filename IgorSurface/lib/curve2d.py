@@ -121,3 +121,51 @@ def _merge_lines(items, tol, closed=False):
     if closed and len(out) > 1 and out[0][0] == out[-1][0] == 'line' and _dist_line(out[0][1], out[-1][1], out[0][2]) <= tol:
         out[0] = ('line', out[-1][1], out[0][2]); out.pop()
     return out
+
+# ---------- Sombra (silhouette of a mesh projected on a plane) ----------
+# Own implementation: scanline raster in per-row bit ints (fast in pure Python), dilate, marching squares.
+
+_MS = {1: ('LB',), 2: ('BR',), 3: ('LR',), 4: ('RT',), 5: ('LB', 'RT'), 6: ('BT',), 7: ('LT',), 8: ('TL',),
+       9: ('TB',), 10: ('BR', 'TL'), 11: ('TR',), 12: ('RL',), 13: ('RB',), 14: ('BL',)}
+
+def shadow(pts2, tris, cell, grow):
+    """pts2: projected (x, y); tris: index triples; cell: raster size; grow: outward offset (same unit).
+    Returns (chains [(pts, closed)], rows, (x0, y0)) - always outside the shadow by >= grow."""
+    pad = int(math.ceil(grow / cell)) + 3
+    x0 = min(p[0] for p in pts2) - pad * cell
+    y0 = min(p[1] for p in pts2) - pad * cell
+    H = int((max(p[1] for p in pts2) - y0) / cell) + pad + 2
+    rows = [0] * H
+    g = [((x - x0) / cell - 0.5, (y - y0) / cell - 0.5) for x, y in pts2]  # cell centers at integers
+    for a, b, c in tris:
+        P = (g[a], g[b], g[c])
+        for x, y in P:  # tiny triangles still mark their cells
+            rows[int(round(y))] |= 1 << int(round(x))
+        ylo, yhi = int(math.ceil(min(p[1] for p in P))), int(math.floor(max(p[1] for p in P)))
+        for j in range(ylo, yhi + 1):
+            xs = []
+            for (xa, ya), (xb, yb) in ((P[0], P[1]), (P[1], P[2]), (P[2], P[0])):
+                if (ya <= j <= yb or yb <= j <= ya) and ya != yb:
+                    xs.append(xa + (j - ya) * (xb - xa) / (yb - ya))
+            if xs:
+                lo, hi = int(math.ceil(min(xs))), int(math.floor(max(xs)))
+                if hi >= lo:
+                    rows[j] |= ((1 << (hi - lo + 1)) - 1) << lo
+    # ponytail: octagonal dilation (4/8-neighbour alternating), errs outward only
+    for k in range(int(math.ceil(grow / cell)) + 1):
+        h = [r | r << 1 | r >> 1 for r in rows]
+        rows = [h[j] | (h[j-1] if j else 0) | (h[j+1] if j + 1 < H else 0) if k % 2 else
+                h[j] | (rows[j-1] if j else 0) | (rows[j+1] if j + 1 < H else 0) for j in range(H)]
+    P = lambda x, y: (x0 + (x + 0.5) * cell, y0 + (y + 0.5) * cell)
+    segs = []
+    for j in range(H - 1):
+        r0, r1 = rows[j], rows[j+1]
+        edge = (r0 ^ r0 >> 1) | (r1 ^ r1 >> 1) | (r0 ^ r1)
+        while edge:
+            i = (edge & -edge).bit_length() - 1
+            edge &= edge - 1
+            case = (r0 >> i & 1) | (r0 >> (i+1) & 1) << 1 | (r1 >> (i+1) & 1) << 2 | (r1 >> i & 1) << 3
+            mid = {'B': P(i + .5, j), 'R': P(i + 1, j + .5), 'T': P(i + .5, j + 1), 'L': P(i, j + .5)}
+            for s in _MS.get(case, ()):
+                segs.append((mid[s[0]], mid[s[1]]))
+    return chain(segs, cell * 1e-3), rows, (x0, y0)

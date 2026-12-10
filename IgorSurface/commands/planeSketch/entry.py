@@ -8,6 +8,7 @@ from ..fitSurface.entry import mesh_of, to_component, reset_cache_check
 
 CMD_ID = 'IgorSurface_planeSketch'
 LOFT_ID = 'IgorSurface_autoLoft'
+SHADOW_ID = 'IgorSurface_shadow'
 GROUP = 'Plano de corte'
 BLUE = (47, 143, 216)
 _state = {}
@@ -20,10 +21,15 @@ def start():
     ui.add_command(LOFT_ID, 'Auto Transição',
                    'Selecione um grupo de cortes (ou um esboço dele): faz a transição (loft) pelos esboços '
                    'na ordem 1, 2, 3...', loft_created)
+    ui.add_command(SHADOW_ID, 'Sombra',
+                   'Escolha um plano: a malha inteira é projetada nele e vira o contorno externo (retas e arcos), '
+                   'sempre por fora da peça. Bom pra caixa, espuma ou berço. Pode extrudar na espessura da peça.',
+                   shadow_created)
 
 def stop():
     ui.remove_command(CMD_ID)
     ui.remove_command(LOFT_ID)
+    ui.remove_command(SHADOW_ID)
 
 def created(args):
     cmd = args.command
@@ -208,3 +214,88 @@ def loft_run(args, inputs):
     except RuntimeError as ex:
         ui.ui.messageBox('A transição falhou: %s\nConfira se cada corte é um contorno fechado.' % ex, 'IgorSurface')
         args.executeFailed = True
+
+
+# ---------- Sombra ----------
+
+def shadow_created(args):
+    cmd = args.command
+    inputs = cmd.commandInputs
+    sel = inputs.addSelectionInput('pick', 'Plano', 'Área plana da malha, plano de construção ou face plana')
+    for f in ('MeshBodies', 'ConstructionPlanes', 'PlanarFaces'):
+        sel.addSelectionFilter(f)
+    sel.setSelectionLimits(1, 1)
+    inputs.addValueInput('gap', 'Folga', 'mm', adsk.core.ValueInput.createByString('0.1 mm')).tooltip =         'Quanto o contorno fica por fora da peça.'
+    inputs.addValueInput('ctol', 'Tol.', 'mm', adsk.core.ValueInput.createByString('0.1 mm'))
+    inputs.addBoolValueInput('extrude', 'Extrudar', True, '', True).tooltip = 'Bloco na espessura da peça.'
+    inputs.addTextBoxCommandInput('info', '', 'Escolha o plano.', 2, True).isFullWidth = True
+    _state.clear()
+    reset_cache_check()
+    ui.on(('select', cmd.select), lambda a: pick(a, inputs))
+    ui.on(('select', cmd.unselect), lambda a: _state.pop('plane', None))
+    ui.on(('command', cmd.execute), lambda a: shadow_run(a, inputs))
+
+def shadow_run(args, inputs):
+    # ponytail: no live preview, a big scan takes seconds; add one if it is used often
+    from ...lib import curve2d
+    if 'plane' not in _state:
+        args.executeFailed = True
+        return
+    body, o, n = _state['plane']
+    mesh = mesh_of(body)
+    u, v = perp_basis(n)
+    rel = [tuple(p[i] - o[i] for i in range(3)) for p in mesh.v]
+    pts2 = [(dot(q, u), dot(q, v)) for q in rel]
+    hs = [dot(q, n) for q in rel]
+    lo, hi = min(hs), max(hs)
+    xs, ys = [p[0] for p in pts2], [p[1] for p in pts2]
+    tol, gap = inputs.itemById('ctol').value, inputs.itemById('gap').value
+    span = max(max(xs) - min(xs), max(ys) - min(ys))
+    cell = max(tol / 2, span / 1500)  # ponytail: raster capped at ~1500 cells; slots narrower than a cell close
+    # contour sits up to a cell inside the true edge and the line/arc fit up to tol inside it: grow covers both
+    chains, _, _ = curve2d.shadow(pts2, mesh.t, cell, gap + cell + tol)
+    if not chains:
+        ui.ui.messageBox('A malha não projetou nada nesse plano.', 'IgorSurface')
+        return
+    mid = tuple(o[i] + n[i] * (lo + hi) / 2 for i in range(3))
+    comp = body.parentComponent
+    name = 'Sombra %d' % (sum(1 for s in comp.sketches if s.name.startswith('Sombra ')) + 1)
+    pl, _, _ = build._ref_plane(comp, mid, u, v, name)
+    sk = comp.sketches.add(pl); sk.name = name
+    to_sk = lambda q: sk.modelToSketchSpace(build.P3(tuple(mid[i] + u[i]*q[0] + v[i]*q[1] for i in range(3))))
+    sk.isComputeDeferred = True
+    build._curves(sk, chains, tol, to_sk)
+    sk.isComputeDeferred = False
+    msg = 'Sombra: %d contorno(s), raster de %.2f mm.' % (len(chains), cell * 10)
+    if inputs.itemById('extrude').value and sk.profiles.count:
+        mat = material_profiles(sk)
+        ex = comp.features.extrudeFeatures
+        ei = ex.createInput(mat, build.NEW)
+        ei.setSymmetricExtent(build.VI(hi - lo), True)
+        ex.add(ei).bodies.item(0).name = name
+        msg += ' Bloco de %.1f mm.' % ((hi - lo) * 10)
+    inputs.itemById('info').text = msg
+
+def material_profiles(sk):
+    """Profiles at odd nesting depth (outline, island in a hole...): a profile's parent is the one whose inner
+    loop is drawn by the same curves as its outer loop."""
+    loops = []
+    for p in sk.profiles:
+        outer, inner = None, []
+        for lp in p.profileLoops:
+            ids = frozenset(c.sketchEntity.entityToken for c in lp.profileCurves)
+            if lp.isOuter:
+                outer = ids
+            else:
+                inner.append(ids)
+        loops.append((p, outer, inner))
+    parent = {}
+    for i, (_, outer, _) in enumerate(loops):
+        parent[i] = next((j for j, (_, _, inn) in enumerate(loops) if outer in inn), None)
+    def depth(i):
+        return 1 if parent[i] is None else 1 + depth(parent[i])
+    out = adsk.core.ObjectCollection.create()
+    for i, (p, _, _) in enumerate(loops):
+        if depth(i) % 2:
+            out.add(p)
+    return out

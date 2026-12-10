@@ -34,6 +34,7 @@ Baixe o ZIP da última versão e copie a pasta `IgorSurface` para:
 | **CriarAuto** | Clique numa face: ela é reconhecida (plano, cilindro, esfera, cone) e vira esboço, com furos. Diz "não reconheci" em vez de chutar |
 | **Ajustar Superfície** | Ajusta plano/cilindro/esfera/cone à região clicada e cria a superfície |
 | **Plano de Corte** | Escolha um plano, arraste a seta e gire: o corte da malha inteira aparece ao vivo. OK cria os esboços em *Plano de corte > Corte manual N* |
+| **Sombra** | Escolha um plano: a malha inteira é projetada nele e vira o contorno externo (retas e arcos), sempre por fora da peça, com folga ajustável. Bom para caixa, espuma ou berço. Pode extrudar na espessura da peça |
 | **Auto Transição** | Clique num grupo de cortes: faz o loft pelos esboços na ordem 1, 2, 3... |
 | **Mapa de Desvio** | Pinta a malha pela distância até o CAD (só enquanto a janela está aberta) |
 | **IgorOrganizer** | Um clique: cada corpo vira componente com o próprio nome |
@@ -51,9 +52,22 @@ Baixe o ZIP da última versão e copie a pasta `IgorSurface` para:
 
 Tudo que o plugin cria vai em componentes próprios; ele nunca altera seus corpos.
 
-## Em desenvolvimento
+## SolidCraft (beta, em desenvolvimento)
 
-Uma versão para **SolidCraft** (CAD paramétrico independente) está em desenvolvimento, em fase beta. Ainda não foi publicada aqui: não há download dela nesta página. Quando sair, ela aparece nas [Releases](../../releases).
+Uma versão para **SolidCraft** (CAD paramétrico independente) está em fase beta. Requer o SolidCraft (testada na 0.58.0). Comandos: Importar Scan, Alinhar, Simetria, Ajustar Superfície, Plano de Corte, Auto Transição, Sombra, Desvio, IgorOrganizer e IgorSave.
+
+Estado honesto:
+- Os testes próprios passam (144/144), mas todos os scans usados foram sintéticos. O teste completo e independente de scan até CAD não foi repetido na versão atual.
+- STL muito fino pode travar no Alinhar: exporte em qualidade padrão.
+- A Auto Transição recusa scan ruidoso com furos na base.
+
+## IgorPattern
+
+Complemento que aplica padrões (círculo, esboço do usuário, fileiras de tijolo, Voronoi) como furos, rebaixo ou relevo em faces planas e curvas. Nunca foi publicado antes e ainda não tem download nesta página.
+
+## Instalador combinado
+
+Um instalador único (Fusion + SolidCraft, inclui o IgorPattern) está pronto, mas **ainda não é publicado aqui**. Por enquanto o download oficial é o `IgorSurface-Setup.exe` das [Releases](../../releases).
 
 ## Regras de uso
 
