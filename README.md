@@ -6,6 +6,8 @@ Feito por [@igor3dprint](https://www.instagram.com/igor3dprint/) · [Curso de mo
 
 ![Ferramentas](docs/icons.png)
 
+Requer Autodesk Fusion em Windows ou Mac. O instalador `.exe` é só para Windows.
+
 ## Instalar (Windows, o jeito fácil)
 
 1. Baixe o **[IgorSurface-Setup.exe](../../releases/latest)** na última versão.
@@ -49,6 +51,10 @@ Baixe o ZIP da última versão e copie a pasta `IgorSurface` para:
 
 Tudo que o plugin cria vai em componentes próprios; ele nunca altera seus corpos.
 
+## Em desenvolvimento
+
+Uma versão para **SolidCraft** (CAD paramétrico independente) está em desenvolvimento, em fase beta. Ainda não foi publicada aqui: não há download dela nesta página. Quando sair, ela aparece nas [Releases](../../releases).
+
 ## Regras de uso
 
 - Grátis, inclusive para uso comercial.
@@ -60,7 +66,7 @@ Tudo que o plugin cria vai em componentes próprios; ele nunca altera seus corpo
 - `IgorSurface/lib/` = matemática testável sem Fusion. `IgorSurface/commands/<ferramenta>/entry.py` = um comando cada.
 - Testes: `for t in tests/test_*.py; do python $t; done` (rodam no CI a cada push).
 - Instalador: `installer\build.bat` gera `dist\IgorSurface-Setup.exe` (Python + PyInstaller).
-- Pull requests e issues são bem-vindos.
+- Pull requests e [issues](../../issues) são bem-vindos.
 
 ## Licença
 
