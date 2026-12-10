@@ -1,0 +1,13 @@
+{
+  "autodeskProduct": "Fusion",
+  "type": "addin",
+  "id": "4b1d7e52-9a3c-4c8e-8f21-6a0e5d3b7c94",
+  "author": "Igor (@igor3dprint)",
+  "description": {
+    "": "IgorPattern: furos retos, rebaixos e relevos em padrão (círculo, esboço, tijolo, Voronoi) em paredes e faces."
+  },
+  "version": "0.1.0",
+  "runOnStartup": true,
+  "supportedOS": "windows|mac",
+  "editEnabled": true
+}

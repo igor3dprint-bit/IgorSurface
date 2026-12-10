@@ -1,31 +1,37 @@
-# IgorSurface
+# IgorSurface + IgorPattern
 
-Plugin gratuito e open source para **Autodesk Fusion** que transforma scans 3D e malhas STL em geometria CAD editável (esboços, transições e superfícies).
+Plugins gratuitos para **Autodesk Fusion** e **SolidCraft** (beta):
+
+- **IgorSurface**: transforma scans 3D e malhas STL em geometria CAD editável.
+- **IgorPattern**: aplica furos, rebaixos e relevos em padrão, em faces planas e curvas.
 
 Feito por [@igor3dprint](https://www.instagram.com/igor3dprint/) · [Curso de modelagem e impressão 3D](https://hotmart.com/pt-br/club/igor3dprint)
 
-![Ferramentas](docs/icons.png)
-
-Requer Autodesk Fusion em Windows ou Mac. O instalador `.exe` é só para Windows.
+![IgorSurface e IgorPattern](docs/capa.png)
 
 ## Instalar (Windows, o jeito fácil)
 
-1. Baixe o **[IgorSurface-Setup.exe](../../releases/latest)** na última versão.
-2. Abra e clique em **Instalar no Fusion**. Se o Windows avisar, use *Mais informações > Executar assim mesmo* (o exe não é assinado; o código está todo aqui).
-3. No Fusion: **Utilities > Add-Ins** (Shift+S) > aba **Add-Ins** > **IgorSurface** > **Run** (marque *Run on Startup*).
-4. O painel **IGOR SURFACE** aparece nas abas Solid, Surface e Mesh.
+1. Baixe o **[IgorPlugins-Setup.exe](../../releases/latest)** na última versão.
+2. Feche o Fusion ou o SolidCraft.
+3. Abra o instalador e clique em **Instalar no Fusion** ou **Instalar no SolidCraft**. Se o Windows avisar, use *Mais informações > Executar assim mesmo* (o exe não é assinado).
+4. **No Fusion:** Utilities > Add-Ins (Shift+S) > aba Add-Ins > **IgorSurface** e **IgorPattern** > Run (marque *Run on Startup*).
+   **No SolidCraft:** abra o programa e os botões já aparecem na faixa.
 
-Para atualizar, rode o Setup novo com o Fusion fechado.
+Para atualizar, rode o instalador novo com o programa fechado.
 
 <details>
 <summary>Instalação manual (Mac ou sem o .exe)</summary>
 
-Baixe o ZIP da última versão e copie a pasta `IgorSurface` para:
-- Windows: `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns\` (ou rode `install.bat`)
+**Fusion:** baixe o `IgorPlugins-Fusion.zip` da última versão e copie as pastas `IgorSurface` e `IgorPattern` para:
+- Windows: `%APPDATA%\Autodesk\Autodesk Fusion 360\API\AddIns\`
 - Mac: `~/Library/Application Support/Autodesk/Autodesk Fusion 360/API/AddIns/`
+
+**SolidCraft:** os três pacotes `.zip` estão na pasta [SolidCraft](SolidCraft). Instale cada um pelo próprio SolidCraft e aprove as permissões.
 </details>
 
-## Ferramentas
+## IgorSurface no Fusion
+
+![Ferramentas](docs/icons.png)
 
 | Ferramenta | Para quê |
 |---|---|
@@ -52,22 +58,25 @@ Baixe o ZIP da última versão e copie a pasta `IgorSurface` para:
 
 Tudo que o plugin cria vai em componentes próprios; ele nunca altera seus corpos.
 
-## SolidCraft (beta, em desenvolvimento)
-
-Uma versão para **SolidCraft** (CAD paramétrico independente) está em fase beta. Requer o SolidCraft (testada na 0.58.0). Comandos: Importar Scan, Alinhar, Simetria, Ajustar Superfície, Plano de Corte, Auto Transição, Sombra, Desvio, IgorOrganizer e IgorSave.
-
-Estado honesto:
-- Os testes próprios passam (144/144), mas todos os scans usados foram sintéticos. O teste completo e independente de scan até CAD não foi repetido na versão atual.
-- STL muito fino pode travar no Alinhar: exporte em qualidade padrão.
-- A Auto Transição recusa scan ruidoso com furos na base.
-
 ## IgorPattern
 
-Complemento que aplica padrões (círculo, esboço do usuário, fileiras de tijolo, Voronoi) como furos, rebaixo ou relevo em faces planas e curvas. Nunca foi publicado antes e ainda não tem download nesta página.
+![IgorPattern](docs/igorpattern.png)
 
-## Instalador combinado
+Escolha a face e o padrão: **círculo**, **seu próprio esboço**, **tijolo** (fileiras deslocadas) ou **Voronoi**. O resultado pode ser furo, rebaixo ou relevo.
 
-Um instalador único (Fusion + SolidCraft, inclui o IgorPattern) está pronto, mas **ainda não é publicado aqui**. Por enquanto o download oficial é o `IgorSurface-Setup.exe` das [Releases](../../releases).
+As imagens acima são da versão SolidCraft, que segue o padrão sem quebra pelos cantos arredondados e tem uma saída própria para impressão 3D em formas livres.
+
+## IgorSurface no SolidCraft (beta)
+
+![IgorSurface no SolidCraft](docs/solidcraft.png)
+
+Requer o SolidCraft (testado nas versões 0.58.0 e 0.60.1). É beta, então saiba antes:
+
+- Os testes foram feitos com scans **simulados**; ainda falta validar com scans reais.
+- STL muito fino pode travar no **Alinhar**: exporte em qualidade padrão.
+- O **Auto Loft** recusa scan com ruído e furos na base.
+
+Achou um problema? [Abra uma issue](../../issues) com a peça, se puder.
 
 ## Regras de uso
 
@@ -76,10 +85,11 @@ Um instalador único (Fusion + SolidCraft, inclui o IgorPattern) está pronto, m
 
 ## Desenvolvimento
 
-- Python puro (sem numpy), roda dentro do Fusion. Unidades internas em cm.
+- Fusion: Python puro (sem numpy), código completo em `IgorSurface/` e `IgorPattern/`. Unidades internas em cm.
 - `IgorSurface/lib/` = matemática testável sem Fusion. `IgorSurface/commands/<ferramenta>/entry.py` = um comando cada.
+- SolidCraft: aqui ficam os pacotes compilados (`SolidCraft/*.zip`) e as [licenças das bibliotecas usadas](SolidCraft/THIRD-PARTY.md). O código-fonte dessa versão ainda não foi publicado.
 - Testes: `for t in tests/test_*.py; do python $t; done` (rodam no CI a cada push).
-- Instalador: `installer\build.bat` gera `dist\IgorSurface-Setup.exe` (Python + PyInstaller).
+- Instalador: `installeruild.bat` gera `dist\IgorPlugins-Setup.exe` (Python + PyInstaller).
 - Pull requests e [issues](../../issues) são bem-vindos.
 
 ## Licença

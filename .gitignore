@@ -4,3 +4,4 @@ __pycache__/
 *.zip
 build/
 dist/
+!SolidCraft/*.zip
